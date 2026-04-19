@@ -1,0 +1,1497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TERMINAL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #000000;
+  --bg-soft: #0a0800;
+  --bg-panel: #0d0a00;
+  --amber: #ffa500;
+  --amber-bright: #ffb833;
+  --amber-dim: #a66c00;
+  --amber-faint: #4d3300;
+  --orange: #ff6600;
+  --red: #ff3333;
+  --green: #33ff66;
+  --white: #f5e6c8;
+  --cyan: #00ccff;
+  --yellow: #ffff00;
+  --grid: #1f1700;
+  --border: #3d2e00;
+  --border-bright: #7a5c00;
+  --scanline: rgba(255, 165, 0, 0.03);
+  --mono: 'JetBrains Mono', 'IBM Plex Mono', 'Courier New', monospace;
+  --display: 'JetBrains Mono', 'IBM Plex Mono', monospace;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  background: var(--bg);
+  color: var(--amber);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.4;
+  height: 100vh;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Subtle glossy vignette only — no scanlines */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9998;
+  background: radial-gradient(ellipse at center, transparent 75%, rgba(0,0,0,0.35) 100%);
+}
+
+.terminal {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  height: 100vh;
+  gap: 1px;
+  background: var(--border);
+}
+
+/* ============ HEADER ============ */
+.header {
+  background: linear-gradient(180deg, #0a0800 0%, #000 100%);
+  padding: 6px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--amber);
+  box-shadow: 0 1px 0 rgba(255,165,0,0.15), 0 2px 8px rgba(0,0,0,0.5);
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.brand-logo {
+  font-family: var(--display);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--amber-bright);
+  letter-spacing: 4px;
+  text-shadow: 0 0 4px rgba(255,165,0,0.4);
+}
+
+.brand-sub {
+  color: var(--amber-dim);
+  font-size: 9px;
+  letter-spacing: 2px;
+  font-weight: 500;
+}
+
+.header-right {
+  display: flex;
+  gap: 16px;
+  font-size: 10px;
+  color: var(--amber-dim);
+}
+
+.header-right span { letter-spacing: 1px; }
+.header-right .live {
+  color: var(--green);
+  animation: blink 1.5s infinite;
+}
+
+@keyframes blink {
+  50% { opacity: 0.3; }
+}
+
+/* ============ COMMAND BAR ============ */
+.cmdbar {
+  background: linear-gradient(180deg, #0d0a00 0%, #060400 100%);
+  border-bottom: 1px solid var(--amber);
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: inset 0 1px 0 rgba(255,165,0,0.08);
+}
+
+.cmd-label {
+  color: var(--amber-bright);
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+.cmd-input {
+  flex: 1;
+  background: linear-gradient(180deg, #000 0%, #080600 100%);
+  border: 1px solid var(--border-bright);
+  color: var(--amber-bright);
+  padding: 6px 10px;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  outline: none;
+  caret-color: var(--amber-bright);
+  box-shadow: inset 0 1px 2px rgba(0,0,0,0.6);
+  border-radius: 1px;
+}
+
+.cmd-input:focus {
+  border-color: var(--amber-bright);
+  box-shadow: 0 0 0 1px var(--amber-bright), inset 0 1px 8px rgba(255,165,0,0.15);
+}
+
+.cmd-hint {
+  color: var(--amber-dim);
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+.cmd-hint kbd {
+  background: var(--border);
+  color: var(--amber);
+  padding: 1px 5px;
+  border-radius: 2px;
+  font-family: var(--mono);
+  font-size: 10px;
+  border: 1px solid var(--border-bright);
+}
+
+/* ============ FUNCTION MENU ============ */
+.fn-menu {
+  position: fixed;
+  top: 58px;
+  left: 8px;
+  right: 8px;
+  background: var(--bg);
+  border: 1px solid var(--amber);
+  z-index: 1000;
+  display: none;
+  max-height: 70vh;
+  overflow: auto;
+  box-shadow: 0 0 20px rgba(255,165,0,0.3);
+}
+
+.fn-menu.open { display: block; }
+
+.fn-menu-header {
+  background: var(--amber);
+  color: var(--bg);
+  padding: 4px 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  font-size: 11px;
+}
+
+.fn-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  background: var(--border);
+}
+
+.fn-item {
+  background: var(--bg-panel);
+  padding: 8px 10px;
+  cursor: pointer;
+  transition: background 0.1s;
+}
+
+.fn-item:hover {
+  background: var(--amber-faint);
+}
+
+.fn-code {
+  color: var(--amber-bright);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+.fn-desc {
+  color: var(--white);
+  font-size: 10px;
+  opacity: 0.7;
+  margin-top: 2px;
+}
+
+/* ============ MAIN GRID ============ */
+.main {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 1px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.panel {
+  background: linear-gradient(180deg, #0d0a00 0%, #060400 100%);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.panel-header {
+  background: linear-gradient(180deg, #ffb833 0%, #ff9500 100%);
+  color: var(--bg);
+  padding: 5px 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  font-size: 11px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 1px 2px rgba(0,0,0,0.3);
+}
+
+.panel-tag {
+  background: rgba(0,0,0,0.6);
+  color: var(--amber-bright);
+  padding: 1px 7px;
+  font-size: 10px;
+  letter-spacing: 1px;
+  border-radius: 1px;
+}
+
+.panel-body {
+  flex: 1;
+  overflow: auto;
+  padding: 10px;
+}
+
+/* Scrollbars */
+.panel-body::-webkit-scrollbar,
+.fn-menu::-webkit-scrollbar { width: 8px; height: 8px; }
+.panel-body::-webkit-scrollbar-track,
+.fn-menu::-webkit-scrollbar-track { background: var(--bg); }
+.panel-body::-webkit-scrollbar-thumb,
+.fn-menu::-webkit-scrollbar-thumb { background: var(--amber-dim); }
+.panel-body::-webkit-scrollbar-thumb:hover { background: var(--amber); }
+
+/* ============ QUOTE PANEL (top-left) ============ */
+.quote-head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--border-bright);
+  margin-bottom: 10px;
+}
+
+.quote-symbol {
+  font-family: var(--display);
+  font-size: 34px;
+  font-weight: 800;
+  color: var(--amber-bright);
+  letter-spacing: 2px;
+  line-height: 1;
+  text-shadow: 0 0 6px rgba(255,165,0,0.35);
+}
+
+.quote-name {
+  color: var(--white);
+  font-size: 11px;
+  letter-spacing: 1px;
+  opacity: 0.85;
+  margin-top: 4px;
+}
+
+.quote-exch {
+  color: var(--amber-dim);
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+.quote-price-block { text-align: right; }
+
+.quote-price {
+  font-family: var(--display);
+  font-size: 38px;
+  font-weight: 700;
+  color: var(--amber-bright);
+  line-height: 1;
+  letter-spacing: 0;
+  text-shadow: 0 0 6px rgba(255,165,0,0.35);
+  font-variant-numeric: tabular-nums;
+}
+
+.quote-change {
+  font-size: 14px;
+  font-weight: 700;
+  margin-top: 2px;
+  letter-spacing: 1px;
+}
+
+.pos { color: var(--green); }
+.neg { color: var(--red); }
+
+.quote-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  background: var(--border);
+  margin-bottom: 10px;
+}
+
+.stat {
+  background: var(--bg);
+  padding: 6px 8px;
+}
+
+.stat-label {
+  color: var(--amber-dim);
+  font-size: 9px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.stat-value {
+  color: var(--white);
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ASCII chart */
+.chart-wrap {
+  background: var(--bg);
+  border: 1px solid var(--border-bright);
+  padding: 8px;
+  position: relative;
+}
+
+.chart-title {
+  display: flex;
+  justify-content: space-between;
+  color: var(--amber-dim);
+  font-size: 10px;
+  letter-spacing: 1px;
+  margin-bottom: 6px;
+}
+
+.chart-canvas {
+  width: 100%;
+  height: 180px;
+  display: block;
+}
+
+.tv-chart {
+  width: 100%;
+  height: 200px;
+  display: block;
+  background: #000;
+  border: 1px solid var(--border);
+}
+
+.tv-chart iframe {
+  border: none !important;
+}
+
+.chart-range {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.chart-range button {
+  background: var(--bg);
+  border: 1px solid var(--border-bright);
+  color: var(--amber);
+  padding: 2px 8px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 1px;
+  cursor: pointer;
+  text-transform: uppercase;
+}
+
+.chart-range button.active,
+.chart-range button:hover {
+  background: var(--amber);
+  color: var(--bg);
+}
+
+/* ============ FUNDAMENTALS PANEL (top-right) ============ */
+.kv-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--border);
+}
+
+.kv-row {
+  background: var(--bg);
+  padding: 5px 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.kv-key {
+  color: var(--amber-dim);
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.kv-val {
+  color: var(--white);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.section-title {
+  color: var(--amber-bright);
+  font-size: 11px;
+  letter-spacing: 2px;
+  font-weight: 700;
+  margin: 12px 0 6px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--amber-dim);
+  text-transform: uppercase;
+}
+
+.section-title:first-child { margin-top: 0; }
+
+/* Peer table */
+.peer-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.peer-table th {
+  background: var(--bg);
+  color: var(--amber-dim);
+  text-align: left;
+  padding: 4px 8px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  font-size: 9px;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--amber-dim);
+}
+
+.peer-table th.num { text-align: right; }
+
+.peer-table td {
+  padding: 4px 8px;
+  color: var(--white);
+  border-bottom: 1px dotted var(--border);
+  font-variant-numeric: tabular-nums;
+}
+
+.peer-table td.num { text-align: right; }
+.peer-table td.sym { color: var(--amber-bright); font-weight: 600; letter-spacing: 1px; }
+.peer-table tr:hover td { background: var(--amber-faint); cursor: pointer; }
+
+/* ============ NEWS PANEL (bottom-left) ============ */
+.news-item {
+  padding: 6px 0;
+  border-bottom: 1px dotted var(--border-bright);
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: 54px 1fr;
+  gap: 10px;
+}
+
+.news-item:hover .news-headline {
+  color: var(--amber-bright);
+}
+
+.news-time {
+  color: var(--amber-dim);
+  font-size: 10px;
+  letter-spacing: 1px;
+  font-variant-numeric: tabular-nums;
+  padding-top: 2px;
+}
+
+.news-body { min-width: 0; }
+
+.news-headline {
+  color: var(--white);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  margin-bottom: 2px;
+}
+
+.news-src {
+  color: var(--amber-dim);
+  font-size: 9px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+/* ============ WATCHLIST PANEL (bottom-right) ============ */
+.wl-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.wl-table th {
+  background: var(--bg);
+  color: var(--amber-dim);
+  text-align: left;
+  padding: 3px 6px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  font-size: 9px;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--amber-dim);
+  position: sticky;
+  top: 0;
+}
+
+.wl-table th.num { text-align: right; }
+
+.wl-table td {
+  padding: 4px 6px;
+  border-bottom: 1px dotted var(--border);
+  font-variant-numeric: tabular-nums;
+  color: var(--white);
+}
+
+.wl-table td.num { text-align: right; }
+.wl-table td.sym { color: var(--amber-bright); font-weight: 700; letter-spacing: 1px; }
+.wl-table tr { cursor: pointer; }
+.wl-table tr:hover td { background: var(--amber-faint); }
+
+.wl-flash-up { animation: flashUp 0.6s; }
+.wl-flash-down { animation: flashDown 0.6s; }
+
+@keyframes flashUp {
+  0%, 100% { background: transparent; }
+  50% { background: rgba(51, 255, 102, 0.25); }
+}
+@keyframes flashDown {
+  0%, 100% { background: transparent; }
+  50% { background: rgba(255, 51, 51, 0.25); }
+}
+
+/* ============ TICKER TAPE ============ */
+.ticker {
+  background: linear-gradient(180deg, #0a0800 0%, #000 100%);
+  border-top: 1px solid var(--amber);
+  padding: 6px 0;
+  overflow: hidden;
+  white-space: nowrap;
+  position: relative;
+  box-shadow: inset 0 1px 0 rgba(255,165,0,0.12), 0 -2px 8px rgba(0,0,0,0.5);
+}
+
+.ticker-track {
+  display: inline-flex;
+  gap: 32px;
+  padding-left: 100%;
+  animation: scroll 60s linear infinite;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+@keyframes scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); }
+}
+
+.ticker-item {
+  display: inline-flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.ticker-sym { color: var(--amber-bright); font-weight: 700; }
+.ticker-val { color: var(--white); font-variant-numeric: tabular-nums; }
+
+/* ============ STATUS / MESSAGES ============ */
+.empty-msg {
+  color: var(--amber-dim);
+  text-align: center;
+  padding: 30px 10px;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+.loading {
+  color: var(--amber);
+  font-size: 11px;
+  letter-spacing: 2px;
+}
+
+.loading::after {
+  content: '';
+  animation: dots 1.2s infinite;
+}
+
+@keyframes dots {
+  0% { content: ''; }
+  33% { content: '.'; }
+  66% { content: '..'; }
+  100% { content: '...'; }
+}
+
+.err {
+  color: var(--red);
+  font-size: 11px;
+  letter-spacing: 1px;
+  padding: 8px;
+  border: 1px solid var(--red);
+  background: rgba(255,51,51,0.05);
+}
+
+/* ============ HELP OVERLAY ============ */
+.help-content {
+  padding: 20px 24px;
+  max-width: 900px;
+  color: var(--white);
+}
+
+.help-content h2 {
+  color: var(--amber-bright);
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  margin-bottom: 16px;
+  text-shadow: 0 0 6px rgba(255,165,0,0.35);
+}
+
+.help-content h3 {
+  color: var(--amber);
+  font-size: 12px;
+  letter-spacing: 2px;
+  margin: 16px 0 8px;
+  border-bottom: 1px solid var(--amber-dim);
+  padding-bottom: 4px;
+}
+
+.help-content p {
+  font-size: 11px;
+  line-height: 1.6;
+  margin-bottom: 8px;
+  color: var(--white);
+}
+
+.help-content code {
+  color: var(--amber-bright);
+  background: var(--bg);
+  padding: 1px 5px;
+  border: 1px solid var(--border-bright);
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+/* Responsive-ish */
+@media (max-width: 1100px) {
+  .quote-stats { grid-template-columns: repeat(2, 1fr); }
+  .kv-list { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="terminal">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="brand">
+      <span class="brand-logo">▎TERMINAL</span>
+      <span class="brand-sub">INSTITUTIONAL MARKET INTELLIGENCE</span>
+    </div>
+    <div class="header-right">
+      <span id="clock">--:--:-- EST</span>
+      <span id="apiStatus" title="Finnhub API queue"><span class="live">●</span> LIVE</span>
+    </div>
+  </div>
+
+  <!-- COMMAND BAR -->
+  <div class="cmdbar">
+    <span class="cmd-label">CMD&gt;</span>
+    <input id="cmd" class="cmd-input" autocomplete="off" spellcheck="false" placeholder="TYPE TICKER + FUNCTION  e.g.  AAPL DES  |  TSLA GIP  |  HELP">
+    <span class="cmd-hint">[<kbd>ENTER</kbd> EXEC] [<kbd>F1</kbd> MENU] [<kbd>ESC</kbd> CLEAR]</span>
+  </div>
+
+  <!-- FUNCTION MENU -->
+  <div id="fnmenu" class="fn-menu">
+    <div class="fn-menu-header">═══ FUNCTION DIRECTORY ═══ [ESC TO CLOSE]</div>
+    <div class="fn-grid" id="fngrid"></div>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div class="main">
+
+    <!-- QUOTE + CHART -->
+    <div class="panel">
+      <div class="panel-header">
+        <span>▶ QUOTE &amp; CHART</span>
+        <span class="panel-tag" id="activeSym">AAPL US</span>
+      </div>
+      <div class="panel-body" id="quotePanel">
+        <div class="loading">INITIALIZING MARKET FEED</div>
+      </div>
+    </div>
+
+    <!-- FUNDAMENTALS -->
+    <div class="panel">
+      <div class="panel-header">
+        <span>▶ COMPANY DESCRIPTION / FUNDAMENTALS</span>
+        <span class="panel-tag">DES · FA</span>
+      </div>
+      <div class="panel-body" id="fundaPanel">
+        <div class="loading">LOADING PROFILE</div>
+      </div>
+    </div>
+
+    <!-- NEWS -->
+    <div class="panel">
+      <div class="panel-header">
+        <span>▶ NEWS FEED</span>
+        <span class="panel-tag">TOP · N</span>
+      </div>
+      <div class="panel-body" id="newsPanel">
+        <div class="loading">FETCHING WIRE</div>
+      </div>
+    </div>
+
+    <!-- WATCHLIST -->
+    <div class="panel">
+      <div class="panel-header">
+        <span>▶ WATCHLIST / MARKET MONITOR</span>
+        <span class="panel-tag" id="wlTag">WATCH</span>
+      </div>
+      <div class="panel-body" id="wlPanel">
+        <div class="loading">STREAMING QUOTES</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- TICKER TAPE -->
+  <div class="ticker">
+    <div class="ticker-track" id="tickerTrack">
+      <span class="ticker-item"><span class="ticker-sym">LOADING</span><span class="ticker-val">...</span></span>
+    </div>
+  </div>
+
+</div>
+
+<!-- Optional: create config.js in your repo with  window.FINNHUB_KEY = 'xxx'  to skip the prompt.
+     config.js is .gitignored so your key never ends up on GitHub. The 'onerror' is a no-op so
+     the page loads fine without this file present. -->
+<script src="config.js" onerror="void 0"></script>
+
+<script>
+/* ==================================================================
+   TERMINAL — front-end logic
+   Data: Finnhub (primary), fallback to Yahoo quote proxy where needed.
+   ================================================================== */
+
+/* API key resolution order:
+   1. window.FINNHUB_KEY (set via config.js, gitignored)
+   2. localStorage.finnhub_key (stored per-browser after first entry)
+   3. Prompt the user once and save to localStorage
+*/
+function getFinnhubKey() {
+  if (window.FINNHUB_KEY) return window.FINNHUB_KEY;
+  let k = localStorage.getItem('finnhub_key');
+  if (k) return k;
+  k = prompt('Enter your free Finnhub API key (get one at finnhub.io):');
+  if (k) {
+    k = k.trim();
+    localStorage.setItem('finnhub_key', k);
+    return k;
+  }
+  return '';
+}
+const FINNHUB_KEY = getFinnhubKey();
+const FH = 'https://finnhub.io/api/v1';
+
+const WATCHLIST_DEFAULT = ['AAPL','MSFT','NVDA','GOOGL','AMZN','META','TSLA','AVGO','AMD','PLTR','MU','NBIS','IREN','SPY','QQQ'];
+const TICKER_SYMS = ['^GSPC','^NDX','^DJI','^VIX','AAPL','MSFT','NVDA','GOOGL','AMZN','META','TSLA','AVGO','PLTR','MU','TQQQ','SOXL','BTC-USD','ETH-USD'];
+
+let currentSymbol = 'AAPL';
+let chartRange = '12M';
+let chartData = null;
+
+/* ------------------ UTIL ------------------ */
+const $ = id => document.getElementById(id);
+const fmt = (n, d=2) => (n==null||isNaN(n)) ? '—' : Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmtBig = n => {
+  if (n==null||isNaN(n)) return '—';
+  const a = Math.abs(n);
+  if (a>=1e12) return (n/1e12).toFixed(2)+'T';
+  if (a>=1e9) return (n/1e9).toFixed(2)+'B';
+  if (a>=1e6) return (n/1e6).toFixed(2)+'M';
+  if (a>=1e3) return (n/1e3).toFixed(2)+'K';
+  return fmt(n);
+};
+const fmtPct = n => n==null||isNaN(n) ? '—' : (n>0?'+':'') + fmt(n,2) + '%';
+const cls = n => n>0?'pos':n<0?'neg':'';
+const sign = n => n>0?'▲':n<0?'▼':'·';
+
+/* ----- Finnhub request throttle + cache -----
+   Free tier = 60 req/min. We cap at 50/min with a sliding window,
+   cache responses, and retry 429s with exponential backoff. */
+const FH_CACHE = new Map();
+const FH_TTL = {
+  '/quote':                 15_000,   // 15s for live quotes
+  '/stock/profile2':        86_400_000, // 1 day (static)
+  '/stock/metric':          3_600_000,  // 1 hour
+  '/stock/peers':           86_400_000, // 1 day
+  '/company-news':          300_000,    // 5 min
+  '/news':                  300_000,    // 5 min
+  'default':                60_000      // 1 min
+};
+const FH_TIMESTAMPS = []; // sliding window of recent request times
+const FH_MAX_PER_MIN = 50;
+const FH_QUEUE = [];
+let FH_PROCESSING = false;
+
+function getTTL(path) {
+  for (const key of Object.keys(FH_TTL)) {
+    if (key !== 'default' && path.startsWith(key)) return FH_TTL[key];
+  }
+  return FH_TTL.default;
+}
+
+function cacheKey(path) {
+  return path.split('&token=')[0];
+}
+
+async function processQueue() {
+  if (FH_PROCESSING) return;
+  FH_PROCESSING = true;
+  while (FH_QUEUE.length) {
+    // Purge timestamps older than 60s
+    const now = Date.now();
+    while (FH_TIMESTAMPS.length && FH_TIMESTAMPS[0] < now - 60_000) FH_TIMESTAMPS.shift();
+
+    if (FH_TIMESTAMPS.length >= FH_MAX_PER_MIN) {
+      const waitMs = 60_000 - (now - FH_TIMESTAMPS[0]) + 100;
+      await new Promise(r => setTimeout(r, waitMs));
+      continue;
+    }
+
+    const job = FH_QUEUE.shift();
+    FH_TIMESTAMPS.push(Date.now());
+    job.run();
+    // Small gap between requests to avoid burst spikes
+    await new Promise(r => setTimeout(r, 80));
+  }
+  FH_PROCESSING = false;
+}
+
+async function fh(path, attempt=0) {
+  const key = cacheKey(path);
+  const ttl = getTTL(path);
+  const cached = FH_CACHE.get(key);
+  if (cached && (Date.now() - cached.t < ttl)) {
+    return cached.data;
+  }
+
+  return new Promise((resolve, reject) => {
+    FH_QUEUE.push({
+      run: async () => {
+        try {
+          const url = `${FH}${path}${path.includes('?')?'&':'?'}token=${FINNHUB_KEY}`;
+          const r = await fetch(url);
+          if (r.status === 429) {
+            // Rate limited — wait and retry (up to 3 times)
+            if (attempt < 3) {
+              const backoff = 2000 * Math.pow(2, attempt);
+              await new Promise(res => setTimeout(res, backoff));
+              try { resolve(await fh(path, attempt+1)); } catch(e) { reject(e); }
+              return;
+            }
+            reject(new Error('HTTP 429'));
+            return;
+          }
+          if (!r.ok) { reject(new Error(`HTTP ${r.status}`)); return; }
+          const data = await r.json();
+          FH_CACHE.set(key, {t: Date.now(), data});
+          resolve(data);
+        } catch(e) { reject(e); }
+      }
+    });
+    processQueue();
+  });
+}
+
+/* ------------------ CLOCK ------------------ */
+function tickClock() {
+  const d = new Date();
+  const t = d.toLocaleTimeString('en-US',{hour12:false,timeZone:'America/New_York'});
+  const dt = d.toLocaleDateString('en-US',{month:'short',day:'2-digit',year:'numeric',timeZone:'America/New_York'}).toUpperCase();
+  $('clock').textContent = `${dt}  ${t} EST`;
+
+  // API status indicator
+  const now = Date.now();
+  while (FH_TIMESTAMPS.length && FH_TIMESTAMPS[0] < now - 60_000) FH_TIMESTAMPS.shift();
+  const used = FH_TIMESTAMPS.length;
+  const queued = FH_QUEUE.length;
+  const el = $('apiStatus');
+  if (!el) return;
+  if (queued > 0) {
+    el.innerHTML = `<span style="color:var(--yellow);animation:blink 0.8s infinite;">◐</span> QUEUE ${queued} · ${used}/60`;
+  } else if (used >= 45) {
+    el.innerHTML = `<span style="color:var(--orange);">●</span> RATE ${used}/60`;
+  } else {
+    el.innerHTML = `<span class="live">●</span> LIVE · ${used}/60`;
+  }
+}
+setInterval(tickClock, 1000); tickClock();
+
+/* ------------------ QUOTE + CHART ------------------ */
+async function loadQuote(sym) {
+  currentSymbol = sym.toUpperCase();
+  $('activeSym').textContent = `${currentSymbol} US`;
+  $('quotePanel').innerHTML = '<div class="loading">LOADING ' + currentSymbol + '</div>';
+
+  try {
+    const [q, profile] = await Promise.all([
+      fh(`/quote?symbol=${currentSymbol}`),
+      fh(`/stock/profile2?symbol=${currentSymbol}`).catch(()=>({}))
+    ]);
+
+    if (q.c == null || q.c === 0) {
+      $('quotePanel').innerHTML = `<div class="err">NO DATA FOR ${currentSymbol}. CHECK TICKER.</div>`;
+      return;
+    }
+
+    const chg = q.d, chgPct = q.dp;
+    const name = profile.name || currentSymbol;
+    const exch = profile.exchange || 'US';
+
+    $('quotePanel').innerHTML = `
+      <div class="quote-head">
+        <div>
+          <div class="quote-symbol">${currentSymbol}</div>
+          <div class="quote-name">${name}</div>
+          <div class="quote-exch">${exch} · ${profile.finnhubIndustry||'—'} · ${profile.currency||'USD'}</div>
+        </div>
+        <div class="quote-price-block">
+          <div class="quote-price">${fmt(q.c)}</div>
+          <div class="quote-change ${cls(chg)}">${sign(chg)} ${fmt(Math.abs(chg))} (${fmtPct(chgPct)})</div>
+        </div>
+      </div>
+      <div class="quote-stats">
+        <div class="stat"><div class="stat-label">OPEN</div><div class="stat-value">${fmt(q.o)}</div></div>
+        <div class="stat"><div class="stat-label">PREV CLOSE</div><div class="stat-value">${fmt(q.pc)}</div></div>
+        <div class="stat"><div class="stat-label">DAY HIGH</div><div class="stat-value">${fmt(q.h)}</div></div>
+        <div class="stat"><div class="stat-label">DAY LOW</div><div class="stat-value">${fmt(q.l)}</div></div>
+      </div>
+      <div class="chart-wrap">
+        <div class="chart-title">
+          <span>PRICE HISTORY · TRADINGVIEW</span>
+          <span id="chartMeta">${currentSymbol}</span>
+        </div>
+        <div id="tvChart" class="tv-chart"></div>
+        <div class="chart-range">
+          <button data-r="1D">1D</button>
+          <button data-r="1M">1M</button>
+          <button data-r="3M">3M</button>
+          <button data-r="12M" class="active">1Y</button>
+          <button data-r="60M">5Y</button>
+          <button data-r="ALL">ALL</button>
+        </div>
+      </div>
+    `;
+
+    // Wire range buttons
+    document.querySelectorAll('.chart-range button').forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll('.chart-range button').forEach(x=>x.classList.remove('active'));
+        b.classList.add('active');
+        chartRange = b.dataset.r;
+        loadChart(currentSymbol);
+      };
+    });
+
+    loadChart(currentSymbol);
+
+  } catch(e) {
+    $('quotePanel').innerHTML = `<div class="err">ERR LOADING QUOTE: ${e.message}</div>`;
+  }
+}
+
+function loadChart(sym) {
+  const container = $('tvChart');
+  if (!container) return;
+
+  // Wipe existing widget
+  container.innerHTML = '';
+
+  // TradingView mini-symbol-overview widget: fast-loading line chart
+  // dateRange accepts: 1D, 1M, 3M, 12M, 60M, ALL
+  const config = {
+    symbol: sym,
+    width: '100%',
+    height: '100%',
+    locale: 'en',
+    dateRange: chartRange,
+    colorTheme: 'dark',
+    isTransparent: true,
+    autosize: true,
+    largeChartUrl: '',
+    chartOnly: false,
+    noTimeScale: false,
+    trendLineColor: 'rgba(255, 165, 0, 1)',
+    underLineColor: 'rgba(255, 165, 0, 0.15)',
+    underLineBottomColor: 'rgba(255, 165, 0, 0)',
+    lineWidth: 2,
+    fontColor: '#a66c00',
+    gridLineColor: 'rgba(255, 165, 0, 0.08)',
+    backgroundColor: 'rgba(0, 0, 0, 0)'
+  };
+
+  const widgetDiv = document.createElement('div');
+  widgetDiv.className = 'tradingview-widget-container';
+  widgetDiv.style.height = '100%';
+  widgetDiv.style.width = '100%';
+
+  const inner = document.createElement('div');
+  inner.className = 'tradingview-widget-container__widget';
+  inner.style.height = '100%';
+  inner.style.width = '100%';
+  widgetDiv.appendChild(inner);
+
+  const script = document.createElement('script');
+  script.type = 'text/javascript';
+  script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-mini-symbol-overview.js';
+  script.async = true;
+  script.innerHTML = JSON.stringify(config);
+  widgetDiv.appendChild(script);
+
+  container.appendChild(widgetDiv);
+
+  const meta = $('chartMeta');
+  if (meta) meta.textContent = `${sym} · ${chartRange}`;
+}
+
+/* ------------------ FUNDAMENTALS ------------------ */
+async function loadFundamentals(sym) {
+  $('fundaPanel').innerHTML = '<div class="loading">LOADING ' + sym + ' FUNDAMENTALS</div>';
+
+  try {
+    const [profile, metrics, peers] = await Promise.all([
+      fh(`/stock/profile2?symbol=${sym}`),
+      fh(`/stock/metric?symbol=${sym}&metric=all`).catch(()=>({metric:{}})),
+      fh(`/stock/peers?symbol=${sym}`).catch(()=>[])
+    ]);
+
+    const m = metrics.metric || {};
+    const mcap = profile.marketCapitalization ? profile.marketCapitalization*1e6 : null;
+
+    // Load peer quotes
+    let peerRows = '<tr><td colspan="4" style="text-align:center;color:var(--amber-dim);padding:10px;">NO PEER DATA</td></tr>';
+    if (peers && peers.length > 1) {
+      const peerList = peers.slice(0, 8).filter(p => p !== sym);
+      const peerQuotes = await Promise.all(
+        peerList.slice(0,6).map(p => fh(`/quote?symbol=${p}`).then(q=>({sym:p,q})).catch(()=>null))
+      );
+      peerRows = peerQuotes.filter(Boolean).filter(p=>p.q.c).map(({sym:ps,q}) => `
+        <tr data-sym="${ps}">
+          <td class="sym">${ps}</td>
+          <td class="num">${fmt(q.c)}</td>
+          <td class="num ${cls(q.d)}">${sign(q.d)} ${fmt(Math.abs(q.d))}</td>
+          <td class="num ${cls(q.dp)}">${fmtPct(q.dp)}</td>
+        </tr>
+      `).join('');
+    }
+
+    $('fundaPanel').innerHTML = `
+      <div class="section-title">COMPANY PROFILE</div>
+      <div class="kv-list">
+        <div class="kv-row"><span class="kv-key">Name</span><span class="kv-val">${profile.name||'—'}</span></div>
+        <div class="kv-row"><span class="kv-key">Ticker</span><span class="kv-val">${profile.ticker||sym}</span></div>
+        <div class="kv-row"><span class="kv-key">Exchange</span><span class="kv-val">${(profile.exchange||'—').substring(0,20)}</span></div>
+        <div class="kv-row"><span class="kv-key">Industry</span><span class="kv-val">${profile.finnhubIndustry||'—'}</span></div>
+        <div class="kv-row"><span class="kv-key">Country</span><span class="kv-val">${profile.country||'—'}</span></div>
+        <div class="kv-row"><span class="kv-key">IPO Date</span><span class="kv-val">${profile.ipo||'—'}</span></div>
+        <div class="kv-row"><span class="kv-key">Market Cap</span><span class="kv-val">${fmtBig(mcap)}</span></div>
+        <div class="kv-row"><span class="kv-key">Shares Out</span><span class="kv-val">${profile.shareOutstanding?fmtBig(profile.shareOutstanding*1e6):'—'}</span></div>
+      </div>
+
+      <div class="section-title">VALUATION METRICS</div>
+      <div class="kv-list">
+        <div class="kv-row"><span class="kv-key">P/E (TTM)</span><span class="kv-val">${fmt(m.peTTM)}</span></div>
+        <div class="kv-row"><span class="kv-key">P/B</span><span class="kv-val">${fmt(m.pbAnnual)}</span></div>
+        <div class="kv-row"><span class="kv-key">P/S (TTM)</span><span class="kv-val">${fmt(m.psTTM)}</span></div>
+        <div class="kv-row"><span class="kv-key">EV/EBITDA</span><span class="kv-val">${fmt(m['currentEv/freeCashFlowTTM'])}</span></div>
+        <div class="kv-row"><span class="kv-key">EPS (TTM)</span><span class="kv-val">${fmt(m.epsTTM)}</span></div>
+        <div class="kv-row"><span class="kv-key">Div Yield</span><span class="kv-val">${m.dividendYieldIndicatedAnnual?fmt(m.dividendYieldIndicatedAnnual*100)+'%':'—'}</span></div>
+        <div class="kv-row"><span class="kv-key">52W High</span><span class="kv-val">${fmt(m['52WeekHigh'])}</span></div>
+        <div class="kv-row"><span class="kv-key">52W Low</span><span class="kv-val">${fmt(m['52WeekLow'])}</span></div>
+      </div>
+
+      <div class="section-title">PROFITABILITY</div>
+      <div class="kv-list">
+        <div class="kv-row"><span class="kv-key">ROE (TTM)</span><span class="kv-val">${fmt(m.roeTTM)}%</span></div>
+        <div class="kv-row"><span class="kv-key">ROA (TTM)</span><span class="kv-val">${fmt(m.roaTTM)}%</span></div>
+        <div class="kv-row"><span class="kv-key">Gross Margin</span><span class="kv-val">${fmt(m.grossMarginTTM)}%</span></div>
+        <div class="kv-row"><span class="kv-key">Net Margin</span><span class="kv-val">${fmt(m.netProfitMarginTTM)}%</span></div>
+        <div class="kv-row"><span class="kv-key">Rev Growth</span><span class="kv-val">${fmt(m.revenueGrowthTTMYoy)}%</span></div>
+        <div class="kv-row"><span class="kv-key">EPS Growth</span><span class="kv-val">${fmt(m.epsGrowthTTMYoy)}%</span></div>
+        <div class="kv-row"><span class="kv-key">Beta</span><span class="kv-val">${fmt(m.beta)}</span></div>
+        <div class="kv-row"><span class="kv-key">Debt/Equity</span><span class="kv-val">${fmt(m['totalDebt/totalEquityAnnual'])}</span></div>
+      </div>
+
+      <div class="section-title">PEER COMPARISON</div>
+      <table class="peer-table">
+        <thead>
+          <tr><th>SYM</th><th class="num">LAST</th><th class="num">CHG</th><th class="num">%</th></tr>
+        </thead>
+        <tbody>${peerRows}</tbody>
+      </table>
+    `;
+
+    // Click peer to load it
+    document.querySelectorAll('.peer-table tr[data-sym]').forEach(tr => {
+      tr.onclick = () => executeCommand(tr.dataset.sym + ' DES');
+    });
+
+  } catch(e) {
+    $('fundaPanel').innerHTML = `<div class="err">ERR: ${e.message}</div>`;
+  }
+}
+
+/* ------------------ NEWS ------------------ */
+async function loadNews(sym) {
+  $('newsPanel').innerHTML = '<div class="loading">FETCHING WIRE</div>';
+
+  try {
+    const today = new Date();
+    const past = new Date(today.getTime() - 14*24*60*60*1000);
+    const ymd = d => d.toISOString().slice(0,10);
+
+    let news;
+    if (sym && sym !== 'TOP') {
+      news = await fh(`/company-news?symbol=${sym}&from=${ymd(past)}&to=${ymd(today)}`);
+    } else {
+      news = await fh(`/news?category=general`);
+    }
+
+    if (!news || !news.length) {
+      $('newsPanel').innerHTML = '<div class="empty-msg">NO WIRE HEADLINES</div>';
+      return;
+    }
+
+    const items = news.slice(0, 30).map(n => {
+      const d = new Date(n.datetime * 1000);
+      const timeStr = d.toLocaleTimeString('en-US',{hour12:false,hour:'2-digit',minute:'2-digit'});
+      const dateStr = d.toLocaleDateString('en-US',{month:'2-digit',day:'2-digit'});
+      return `
+        <div class="news-item" onclick="window.open('${n.url}','_blank')">
+          <div class="news-time">${dateStr}<br>${timeStr}</div>
+          <div class="news-body">
+            <div class="news-headline">${escapeHtml(n.headline)}</div>
+            <div class="news-src">[${(n.source||'WIRE').toUpperCase()}]${n.related?' · '+n.related:''}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    $('newsPanel').innerHTML = items;
+
+  } catch(e) {
+    $('newsPanel').innerHTML = `<div class="err">ERR LOADING NEWS: ${e.message}</div>`;
+  }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+}
+
+/* ------------------ WATCHLIST ------------------ */
+let watchlistData = {};
+
+async function loadWatchlist(list) {
+  list = list || WATCHLIST_DEFAULT;
+  $('wlTag').textContent = `${list.length} SYMBOLS`;
+
+  const header = `
+    <table class="wl-table">
+      <thead>
+        <tr><th>SYM</th><th class="num">LAST</th><th class="num">CHG</th><th class="num">% CHG</th><th class="num">OPEN</th><th class="num">HIGH</th><th class="num">LOW</th></tr>
+      </thead>
+      <tbody id="wlBody">
+        <tr><td colspan="7" style="text-align:center;color:var(--amber-dim);padding:20px;">LOADING QUOTES...</td></tr>
+      </tbody>
+    </table>
+  `;
+  $('wlPanel').innerHTML = header;
+
+  const quotes = await Promise.all(list.map(async s => {
+    try {
+      const q = await fh(`/quote?symbol=${s}`);
+      return {sym:s, q};
+    } catch(e) { return null; }
+  }));
+
+  const rows = quotes.filter(x => x && x.q.c).map(({sym,q}) => {
+    const prev = watchlistData[sym];
+    let flash = '';
+    if (prev && prev.c !== q.c) {
+      flash = q.c > prev.c ? 'wl-flash-up' : 'wl-flash-down';
+    }
+    watchlistData[sym] = q;
+    return `
+      <tr data-sym="${sym}" class="${flash}">
+        <td class="sym">${sym}</td>
+        <td class="num">${fmt(q.c)}</td>
+        <td class="num ${cls(q.d)}">${sign(q.d)} ${fmt(Math.abs(q.d))}</td>
+        <td class="num ${cls(q.dp)}">${fmtPct(q.dp)}</td>
+        <td class="num">${fmt(q.o)}</td>
+        <td class="num">${fmt(q.h)}</td>
+        <td class="num">${fmt(q.l)}</td>
+      </tr>
+    `;
+  }).join('');
+
+  $('wlBody').innerHTML = rows || '<tr><td colspan="7" style="text-align:center;color:var(--amber-dim);padding:20px;">NO DATA</td></tr>';
+
+  document.querySelectorAll('#wlBody tr[data-sym]').forEach(tr => {
+    tr.onclick = () => executeCommand(tr.dataset.sym + ' DES');
+  });
+}
+
+/* Poll watchlist every 20 seconds */
+setInterval(() => loadWatchlist(), 45000);
+
+/* ------------------ TICKER TAPE ------------------ */
+async function loadTicker() {
+  const quotes = await Promise.all(TICKER_SYMS.map(async s => {
+    try {
+      const q = await fh(`/quote?symbol=${s}`);
+      return {sym:s, q};
+    } catch(e) { return null; }
+  }));
+
+  const items = quotes.filter(x => x && x.q.c).map(({sym,q}) => {
+    const c = cls(q.d);
+    return `<span class="ticker-item">
+      <span class="ticker-sym">${sym.replace('^','').replace('-USD','')}</span>
+      <span class="ticker-val">${fmt(q.c)}</span>
+      <span class="ticker-val ${c}">${sign(q.d)}${fmtPct(q.dp)}</span>
+    </span>`;
+  }).join('');
+
+  // Duplicate for seamless scroll
+  $('tickerTrack').innerHTML = items + items;
+}
+
+setInterval(loadTicker, 90000);
+
+/* ------------------ COMMAND PROCESSOR ------------------ */
+const FUNCTIONS = {
+  'DES':  {desc:'Company description & fundamentals', scope:'ticker'},
+  'GIP':  {desc:'Historical price chart / quote', scope:'ticker'},
+  'GP':   {desc:'Graph price chart', scope:'ticker'},
+  'FA':   {desc:'Financial analysis / metrics', scope:'ticker'},
+  'Q':    {desc:'Quick quote', scope:'ticker'},
+  'CN':   {desc:'Company news', scope:'ticker'},
+  'TOP':  {desc:'Top news (global markets)', scope:'global'},
+  'N':    {desc:'News feed', scope:'global'},
+  'NEWS': {desc:'News feed', scope:'global'},
+  'WATCH':{desc:'Watchlist / market monitor', scope:'global'},
+  'W':    {desc:'Watchlist', scope:'global'},
+  'MEMB': {desc:'Index members', scope:'global'},
+  'PEER': {desc:'Peer comparables', scope:'ticker'},
+  'HELP': {desc:'Terminal help & docs', scope:'global'},
+  'H':    {desc:'Help', scope:'global'},
+  'HOME': {desc:'Return to default layout', scope:'global'},
+  'CLEAR':{desc:'Clear command line', scope:'global'},
+  'KEY':  {desc:'Reset Finnhub API key', scope:'global'},
+  'TECH': {desc:'Tech sector overview', scope:'global'},
+  'FIN':  {desc:'Financial sector overview', scope:'global'},
+  'ENER': {desc:'Energy sector overview', scope:'global'},
+  'CRYPTO':{desc:'Crypto watchlist', scope:'global'},
+  'ETF':  {desc:'Leveraged ETF watchlist', scope:'global'},
+  'AI':   {desc:'AI infrastructure watchlist', scope:'global'},
+};
+
+const SECTOR_LISTS = {
+  TECH: ['AAPL','MSFT','NVDA','GOOGL','AMZN','META','AVGO','ORCL','CRM','ADBE','AMD','INTC','CSCO','IBM','QCOM'],
+  FIN:  ['JPM','BAC','WFC','C','GS','MS','BLK','AXP','SCHW','SPGI','V','MA','COF','USB','PNC'],
+  ENER: ['XOM','CVX','COP','SLB','EOG','MPC','PSX','VLO','OXY','PXD','HAL','BKR','KMI','WMB','OKE'],
+  CRYPTO:['BINANCE:BTCUSDT','BINANCE:ETHUSDT','COIN','MSTR','MARA','RIOT','CLSK','HUT','BITF','WULF'],
+  ETF:  ['TQQQ','SOXL','TECL','FNGU','NAIL','UPRO','UDOW','SPXL','SSO','QLD','TMF','CURE','LABU','DPST','BOIL'],
+  AI:   ['NVDA','AVGO','PLTR','MU','NBIS','IREN','SMCI','ARM','TSM','MRVL','AMD','ANET','VRT','DELL','CRWV'],
+};
+
+function executeCommand(raw) {
+  const parts = raw.trim().toUpperCase().split(/\s+/).filter(Boolean);
+  if (!parts.length) return;
+
+  closeFnMenu();
+
+  // Single token cases
+  if (parts.length === 1) {
+    const t = parts[0];
+    if (t === 'HELP' || t === 'H') return showHelp();
+    if (t === 'HOME') return loadDefault();
+    if (t === 'CLEAR') { $('cmd').value = ''; return; }
+    if (t === 'KEY') {
+      localStorage.removeItem('finnhub_key');
+      alert('API key cleared. Reload the page to enter a new one.');
+      return;
+    }
+    if (t === 'TOP' || t === 'N' || t === 'NEWS') return loadNews('TOP');
+    if (t === 'WATCH' || t === 'W') return loadWatchlist();
+    if (SECTOR_LISTS[t]) return loadWatchlist(SECTOR_LISTS[t]);
+    // Assume ticker
+    loadSymbol(t);
+    return;
+  }
+
+  // ticker + function
+  const sym = parts[0];
+  const fn = parts[1];
+
+  if (fn === 'DES' || fn === 'FA' || fn === 'Q' || fn === 'PEER') {
+    loadSymbol(sym);
+  } else if (fn === 'GIP' || fn === 'GP') {
+    loadQuote(sym);
+    loadFundamentals(sym);
+  } else if (fn === 'CN') {
+    loadQuote(sym);
+    loadNews(sym);
+  } else {
+    loadSymbol(sym);
+  }
+
+  $('cmd').value = '';
+}
+
+function loadSymbol(sym) {
+  loadQuote(sym);
+  loadFundamentals(sym);
+  loadNews(sym);
+  $('cmd').value = '';
+}
+
+function loadDefault() {
+  loadSymbol('AAPL');
+  loadWatchlist();
+}
+
+/* ------------------ FUNCTION MENU ------------------ */
+function openFnMenu() {
+  const grid = $('fngrid');
+  grid.innerHTML = Object.entries(FUNCTIONS).map(([code, info]) => `
+    <div class="fn-item" data-cmd="${code}">
+      <div class="fn-code">${code}</div>
+      <div class="fn-desc">${info.desc}</div>
+    </div>
+  `).join('');
+
+  grid.querySelectorAll('.fn-item').forEach(el => {
+    el.onclick = () => {
+      const code = el.dataset.cmd;
+      closeFnMenu();
+      if (FUNCTIONS[code].scope === 'ticker') {
+        $('cmd').value = currentSymbol + ' ' + code;
+        $('cmd').focus();
+      } else {
+        executeCommand(code);
+      }
+    };
+  });
+
+  $('fnmenu').classList.add('open');
+}
+
+function closeFnMenu() {
+  $('fnmenu').classList.remove('open');
+}
+
+/* ------------------ HELP ------------------ */
+function showHelp() {
+  $('newsPanel').innerHTML = `
+    <div class="help-content">
+      <h2>TERMINAL · COMMAND REFERENCE</h2>
+      <p>Enter commands in the top command bar. Format: <code>TICKER FUNCTION</code> or <code>FUNCTION</code>.</p>
+      <h3>■ TICKER FUNCTIONS (enter SYM first)</h3>
+      <p><code>AAPL DES</code> — Load description, fundamentals, news</p>
+      <p><code>NVDA GIP</code> — Load quote + chart + metrics</p>
+      <p><code>TSLA FA</code> — Financial analysis (P/E, margins, ROE)</p>
+      <p><code>MSFT CN</code> — Company news wire</p>
+      <p><code>AMD PEER</code> — Peer comparison table</p>
+      <h3>■ GLOBAL FUNCTIONS</h3>
+      <p><code>TOP</code> — Top global market headlines</p>
+      <p><code>WATCH</code> — Default watchlist</p>
+      <p><code>TECH</code> / <code>FIN</code> / <code>ENER</code> — Sector watchlists</p>
+      <p><code>AI</code> — AI infrastructure names (NVDA, AVGO, PLTR, MU, NBIS, IREN...)</p>
+      <p><code>ETF</code> — Leveraged ETF monitor (TQQQ, SOXL, TECL, FNGU...)</p>
+      <p><code>CRYPTO</code> — Crypto equities + coins</p>
+      <p><code>HOME</code> — Return to default view</p>
+      <p><code>HELP</code> — Show this panel</p>
+      <h3>■ HOTKEYS</h3>
+      <p><code>F1</code> — Open function menu</p>
+      <p><code>ESC</code> — Clear input / close menu</p>
+      <p><code>ENTER</code> — Execute command</p>
+      <h3>■ DATA SOURCES</h3>
+      <p>Quotes, fundamentals, peers, news: <code>Finnhub API</code></p>
+      <p>Historical chart data: <code>Yahoo Finance</code> (public)</p>
+      <p>Watchlist auto-refresh: 20s · Ticker tape: 60s</p>
+    </div>
+  `;
+}
+
+/* ------------------ INPUT HANDLERS ------------------ */
+const cmdInput = $('cmd');
+cmdInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    executeCommand(cmdInput.value);
+  } else if (e.key === 'Escape') {
+    cmdInput.value = '';
+    closeFnMenu();
+  }
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'F1') {
+    e.preventDefault();
+    if ($('fnmenu').classList.contains('open')) closeFnMenu(); else openFnMenu();
+  } else if (e.key === 'Escape') {
+    closeFnMenu();
+  } else if (e.key === '/' && document.activeElement !== cmdInput) {
+    e.preventDefault();
+    cmdInput.focus();
+  }
+});
+
+cmdInput.focus();
+
+/* ------------------ BOOT ------------------ */
+(async function boot() {
+  // Prioritize visible content: symbol first, then watchlist, ticker last
+  loadSymbol('AAPL');
+  setTimeout(() => loadWatchlist(), 500);
+  setTimeout(() => loadTicker(), 1500);
+})();
+</script>
+
+</body>
+</html>
